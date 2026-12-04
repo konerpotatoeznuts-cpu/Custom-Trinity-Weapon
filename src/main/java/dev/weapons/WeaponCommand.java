@@ -52,6 +52,7 @@ final class WeaponCommand implements CommandExecutor, TabCompleter {
                             .append(Component.text("  (" + t.id() + ")", NamedTextColor.GRAY)));
                 }
                 sender.sendMessage(Component.text("Items:", NamedTextColor.GOLD));
+                sender.sendMessage(Component.text("  Multi-Key", NamedTextColor.YELLOW).append(Component.text("  (multikey)", NamedTextColor.GRAY)));
                 sender.sendMessage(Component.text("  Trinity Dihrama", NamedTextColor.YELLOW).append(Component.text("  (dihrama)", NamedTextColor.GRAY)));
                 sender.sendMessage(Component.text("  AK-47 Magazine", NamedTextColor.YELLOW).append(Component.text("  (magazine)", NamedTextColor.GRAY)));
                 sender.sendMessage(Component.text("  Empty AK-47 Magazine", NamedTextColor.YELLOW).append(Component.text("  (empty_magazine)", NamedTextColor.GRAY)));
@@ -62,6 +63,29 @@ final class WeaponCommand implements CommandExecutor, TabCompleter {
             }
             case "give" -> give(sender, label, args);
             case "check" -> check(sender, args);
+            case "wake" -> {
+                if (args.length < 2) {
+                    sender.sendMessage(Component.text("Usage: /" + label + " wake <player>  (ends a Multi-Key blackout now)", NamedTextColor.RED));
+                } else if (plugin.multiKey().wakeNow(args[1])) {
+                    sender.sendMessage(Component.text(args[1] + " can join again and will wake up where the figure was taking them.", NamedTextColor.GREEN));
+                } else {
+                    sender.sendMessage(Component.text("No blackout found for " + args[1] + ".", NamedTextColor.RED));
+                }
+            }
+            case "indiv" -> {
+                // /weapon indiv <grant|revoke> <player>   (for testing: skips the Multi-Key)
+                Player t = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : null;
+                if (t == null) {
+                    sender.sendMessage(Component.text("Usage: /" + label + " indiv <grant|revoke> <online player>", NamedTextColor.RED));
+                } else if (args[1].equalsIgnoreCase("revoke")) {
+                    plugin.indiv().revoke(t);
+                    sender.sendMessage(Component.text(t.getName() + " no longer has an Indiv.", NamedTextColor.GREEN));
+                } else {
+                    plugin.indiv().grant(t);
+                    sender.sendMessage(Component.text(t.getName() + " now owns Digital World.", NamedTextColor.GREEN));
+                    t.sendMessage(Component.text(plugin.getConfig().getString("indiv.hint-text", "press G..."), NamedTextColor.GRAY));
+                }
+            }
             default -> usage(sender, label);
         }
         return true;
@@ -91,14 +115,16 @@ final class WeaponCommand implements CommandExecutor, TabCompleter {
                 }
             }
             boolean mag = first.contains("magazine");
-            ItemStack stack = mag ? plugin.magazines().create(first.equals("empty_magazine") ? 0 : plugin.magazines().capacity()) : plugin.dihrama().create(amount);
+            boolean key = first.equals("multikey");
+            ItemStack stack = mag ? plugin.magazines().create(first.equals("empty_magazine") ? 0 : plugin.magazines().capacity())
+                    : key ? plugin.multiKey().create(amount) : plugin.dihrama().create(amount);
             if (mag) {
                 stack.setAmount(Math.min(16, amount));
             }
             for (ItemStack left : target.getInventory().addItem(stack).values()) {
                 target.getWorld().dropItemNaturally(target.getLocation(), left);
             }
-            String label2 = mag ? (first.equals("empty_magazine") ? "Empty AK-47 Magazine" : "AK-47 Magazine") : "Trinity Dihrama";
+            String label2 = mag ? (first.equals("empty_magazine") ? "Empty AK-47 Magazine" : "AK-47 Magazine") : key ? "Multi-Key" : "Trinity Dihrama";
             sender.sendMessage(Component.text("Gave " + amount + "x " + label2 + " to " + target.getName() + ".", NamedTextColor.GREEN));
             if (!sender.equals(target)) {
                 target.sendMessage(Component.text("You received " + amount + "x " + label2 + ".", NamedTextColor.GOLD));
@@ -129,6 +155,9 @@ final class WeaponCommand implements CommandExecutor, TabCompleter {
         n = n.replace(' ', '_').replace("ak_47", "ak47");
         if (n.contains("dihrama")) {
             return "dihrama";
+        }
+        if (n.contains("multikey") || n.contains("multi_key") || n.equals("key")) {
+            return "multikey";
         }
         if (n.contains("magazine") || n.equals("mag")) {
             return n.contains("empty") ? "empty_magazine" : "magazine";
@@ -174,14 +203,26 @@ final class WeaponCommand implements CommandExecutor, TabCompleter {
             return out;
         }
         if (args.length == 1) {
-            for (String s : List.of("give", "list", "reload", "check", "config")) {
+            for (String s : List.of("give", "list", "reload", "check", "config", "wake", "indiv")) {
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) {
                     out.add(s);
                 }
             }
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("check"))) {
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("indiv")) {
+            for (String sub : List.of("grant", "revoke")) {
+                if (sub.startsWith(args[1].toLowerCase(Locale.ROOT))) {
+                    out.add(sub);
+                }
+            }
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("check") || args[0].equalsIgnoreCase("wake"))) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))) {
+                    out.add(p.getName());
+                }
+            }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("indiv")) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (p.getName().toLowerCase(Locale.ROOT).startsWith(args[2].toLowerCase(Locale.ROOT))) {
                     out.add(p.getName());
                 }
             }
@@ -191,7 +232,7 @@ final class WeaponCommand implements CommandExecutor, TabCompleter {
                     out.add(t.id());
                 }
             }
-            for (String extra : List.of("dihrama", "trinity_dihrama", "magazine", "empty_magazine")) {
+            for (String extra : List.of("dihrama", "trinity_dihrama", "multikey", "magazine", "empty_magazine")) {
                 if (extra.startsWith(args[2].toLowerCase(Locale.ROOT))) {
                     out.add(extra);
                 }

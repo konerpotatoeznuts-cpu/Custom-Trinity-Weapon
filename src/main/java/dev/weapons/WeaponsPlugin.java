@@ -38,6 +38,8 @@ public final class WeaponsPlugin extends JavaPlugin {
     private BulletFx bulletFx;
     private AkMagazine magazines;
     private TrinityDihrama dihrama;
+    private MultiKey multiKey;
+    private Indiv indiv;
     private SettingsMenu menu;
 
     @Override
@@ -80,6 +82,8 @@ public final class WeaponsPlugin extends JavaPlugin {
         register(new Ak47Ability(this));
         register(new RocketLauncherAbility(this));
         register(new CryoTempestAbility(this));
+        register(new AzathrielAbility(this));
+        register(new AngelWingsAbility(this));
 
         WeaponCommand command = new WeaponCommand(this);
         PluginCommand pc = Objects.requireNonNull(getCommand("weapon"), "weapon command missing from plugin.yml");
@@ -94,6 +98,12 @@ public final class WeaponsPlugin extends JavaPlugin {
         dihrama = new TrinityDihrama(this);
         getServer().getPluginManager().registerEvents(dihrama, this);
         dihrama.start();
+        multiKey = new MultiKey(this);
+        getServer().getPluginManager().registerEvents(multiKey, this);
+        multiKey.start();
+        indiv = new Indiv(this);
+        getServer().getPluginManager().registerEvents(indiv, this);
+        indiv.start();
         bulletFx = new BulletFx(this);
         bulletFx.start();
         crossPvp = new CrossPvp(this);
@@ -120,6 +130,12 @@ public final class WeaponsPlugin extends JavaPlugin {
             flash.shutdown();
             if (magazines != null) {
                 magazines.shutdown();
+            }
+            if (multiKey != null) {
+                multiKey.shutdown();
+            }
+            if (indiv != null) {
+                indiv.shutdown();
             }
             if (dihrama != null) {
                 dihrama.shutdown();
@@ -158,6 +174,14 @@ public final class WeaponsPlugin extends JavaPlugin {
 
     AkMagazine magazines() {
         return magazines;
+    }
+
+    MultiKey multiKey() {
+        return multiKey;
+    }
+
+    Indiv indiv() {
+        return indiv;
     }
 
     TrinityDihrama dihrama() {

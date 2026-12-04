@@ -101,6 +101,11 @@ final class WeaponListener implements Listener {
         if (sonic != null && sonic.click(p, e)) {
             return;
         }
+        // Angel's Wings: right-click while flying locks on (the wings are worn, so whatever is in hand does not matter)
+        AngelWingsAbility wings = (AngelWingsAbility) plugin.ability(WeaponType.ANGELS_WINGS);
+        if (wings != null && wings.click(p, e)) {
+            return;
+        }
         ItemStack item = e.getItem();
         WeaponType type = plugin.items().identify(item);
         if (type == null) {

@@ -96,6 +96,13 @@ final class WeaponItems {
                 case EXCALIBUR -> secret(meta, Enchantment.FIRE_ASPECT, 2, Enchantment.SHARPNESS, 1);
                 case SONIC_SHOES -> {
                 }
+                case AZATHRIEL -> attack(meta, "azathriel", n(t, "attack-damage", 6.0) - 1.0, n(t, "attack-speed-modifier", -3.0));
+                case ANGELS_WINGS -> {
+                    // an elytra with netherite chestplate protection
+                    chest(meta, "wings_armor", Attribute.ARMOR, n(t, "armor", 8.0));
+                    chest(meta, "wings_toughness", Attribute.ARMOR_TOUGHNESS, n(t, "armor-toughness", 3.0));
+                    chest(meta, "wings_kb", Attribute.KNOCKBACK_RESISTANCE, n(t, "knockback-resistance", 0.1));
+                }
                 case GREAT_AXE -> attack(meta, "great_axe", n(t, "attack-damage", 11.0) - 1.0, n(t, "attack-speed-modifier", -3.3));
                 case SEA_TRUNCHEON -> secret(meta, Enchantment.SHARPNESS, 5, Enchantment.IMPALING, 5,
                         Enchantment.MENDING, 1, Enchantment.UNBREAKING, 5);
@@ -142,6 +149,11 @@ final class WeaponItems {
         meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
                 new NamespacedKey(plugin, name + "_speed"), speedModifier,
                 AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+    }
+
+    private void chest(ItemMeta meta, String name, Attribute attr, double value) {
+        meta.addAttributeModifier(attr, new AttributeModifier(new NamespacedKey(plugin, name), value,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST));
     }
 
     /** Enchantments that work but are completely hidden: no glint and no tooltip lines. Pairs of (enchantment, level). */
@@ -272,6 +284,20 @@ final class WeaponItems {
                 l.add(line("Sit", "Right-click your tamed mob to make it sit or follow."));
                 l.add(line("Recall", "Hold sneak to charge, then right-click: all tamed mobs teleport around you. "
                         + fmt(n(t, "recall-cooldown", 60)) + "s cooldown."));
+            }
+            case AZATHRIEL -> {
+                l.add(line("Crimson Barrage", "Right-click: " + fmt(n(t, "slash-count", 5)) + " slow, heavy crescent slashes. The last one slams the ground, throwing enemies up and stunning them in the air. "
+                        + fmt(n(t, "barrage-cooldown", 25)) + "s cooldown."));
+                l.add(line("Blood Domain", "Double sneak + right-click (needs a marked target close by): a huge red AOE. Marked targets take extra."));
+                l.add(line("Mark", "A " + fmt(n(t, "mark-hits", 10)) + "-hit combo marks the target. Hitting a marked target has a "
+                        + fmt(n(t, "lifesteal-chance", 0.5) * 100) + "% chance of a small lifesteal. The mark fades after " + fmt(n(t, "mark-seconds", 60)) + "s without a hit."));
+            }
+            case ANGELS_WINGS -> {
+                l.add(line("Elytra", "Flies like an elytra and protects like a netherite chestplate."));
+                l.add(line("Ram", "Flying into an entity deals " + fmt(n(t, "ram-damage-hearts", 4)) + " hearts."));
+                l.add(line("Lock-On Charge", "Right-click while flying, aimed at an entity: a lock-on charge that hits very hard, knocks back and breaks shields. "
+                        + fmt(n(t, "lock-cooldown", 30)) + "s cooldown."));
+                l.add(line("Wing Shield", "Double sneak, hold the last sneak: the wings block everything from every side. Stronger hits drain it faster; if it breaks you are stunned. No cooldown."));
             }
             case SONIC_SHOES -> {
                 l.add(line("Gotta Go Fast", "Run to build momentum (faster downhill, slower uphill). Auto-steps blocks. At speed: run on water, up walls and across ceilings, until you slow down."));

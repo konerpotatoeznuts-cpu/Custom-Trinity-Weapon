@@ -48,7 +48,9 @@ final class Fx {
             java.util.Map.entry("SmokeGrenadeAbility", WeaponType.SMOKE_GRENADE),
             java.util.Map.entry("Ak47Ability", WeaponType.AK47),
             java.util.Map.entry("RocketLauncherAbility", WeaponType.ROCKET_LAUNCHER),
-            java.util.Map.entry("CryoTempestAbility", WeaponType.CRYO_TEMPEST));
+            java.util.Map.entry("CryoTempestAbility", WeaponType.CRYO_TEMPEST),
+            java.util.Map.entry("AzathrielAbility", WeaponType.AZATHRIEL),
+            java.util.Map.entry("AngelWingsAbility", WeaponType.ANGELS_WINGS));
 
     private static WeaponType source(String className) {
         String n = className.substring(className.lastIndexOf('.') + 1);

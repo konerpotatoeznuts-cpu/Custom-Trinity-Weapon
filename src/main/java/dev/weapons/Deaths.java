@@ -98,6 +98,14 @@ final class Deaths implements Listener {
                 "{v} was frozen solid by {k}'s Cryo Tempest",
                 "{v} was caught in the arrow storm of {k}",
                 "{v} was pierced by a frost bolt piloted by {k}"});
+        messages.put(WeaponType.AZATHRIEL, new String[]{
+                "{v} was carved up by {k}'s Azathriel",
+                "{v} bled out in {k}'s Blood Domain",
+                "{v} was marked and finished by {k}"});
+        messages.put(WeaponType.ANGELS_WINGS, new String[]{
+                "{v} was struck down by {k}'s Angel's Wings",
+                "{v} was rammed out of the sky by {k}",
+                "{v} could not escape {k}'s lock-on"});
         messages.put(WeaponType.SMOKE_GRENADE, new String[]{
                 "{v} was killed by {k}'s Smoke Grenade"});
 

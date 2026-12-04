@@ -83,6 +83,7 @@ final class Cooldowns {
             case EXCALIBUR -> new String[]{"slash", "uppercut"};
             case FANTASY_TAMER -> new String[]{"recall"};
             case GREAT_AXE -> new String[]{"throw"};
+            case AZATHRIEL -> new String[]{"barrage", "domain"};
             default -> new String[0]; // revolver and tool use the action bar only
         };
     }

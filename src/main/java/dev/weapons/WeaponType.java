@@ -18,7 +18,9 @@ enum WeaponType {
     SMOKE_GRENADE("smoke_grenade", "Smoke Grenade", "EGG"),
     AK47("ak47", "AK-47", "CROSSBOW"),
     ROCKET_LAUNCHER("rocket_launcher", "Rocket Launcher", "CROSSBOW"),
-    CRYO_TEMPEST("cryo_tempest", "Cryo Tempest", "BOW");
+    CRYO_TEMPEST("cryo_tempest", "Cryo Tempest", "BOW"),
+    AZATHRIEL("azathriel", "Azathriel", "NETHERITE_HOE"),
+    ANGELS_WINGS("angels_wings", "Angel's Wings", "ELYTRA");
 
     private final String id;
     private final String displayName;

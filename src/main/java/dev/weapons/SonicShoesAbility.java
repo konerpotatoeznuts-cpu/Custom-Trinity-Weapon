@@ -8,6 +8,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -26,6 +27,8 @@ import org.bukkit.util.Vector;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
@@ -77,6 +80,7 @@ final class SonicShoesAbility extends Ability {
         final ArrayDeque<Double> yHist = new ArrayDeque<>();
         final Map<UUID, Integer> hitTick = new HashMap<>();
         final Map<Long, int[]> fake = new HashMap<>();
+        boolean waterOn;
     }
 
     private final Map<UUID, S> states = new HashMap<>();
@@ -598,30 +602,44 @@ final class SonicShoesAbility extends Ability {
         return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | ((long) y & 0xFFF);
     }
 
-    /** Fast enough = a (client-side only) glass floor appears under your feet over water, and is removed again behind you. */
+    /**
+     * Fast enough = an INVISIBLE floor appears on the water surface ahead of you (client-side only, nobody else sees it): a
+     * waterlogged barrier, so the water looks completely normal but is solid for your own movement. Movement is decided by the
+     * player's own game, so a real "walk on water" cannot be done from the server; the floor is simply laid far enough ahead
+     * (further the faster you go) and kept until you are well past it, so it can never lag behind you.
+     */
     private void waterFloor(Player p, S s, Location loc) {
         double speed = Math.max(s.mom, s.last == null ? 0 : Math.hypot(loc.getX() - s.last.getX(), loc.getZ() - s.last.getZ()));
-        boolean on = speed >= num("water-min-speed", 0.5) && s.mode != Mode.WALL && s.mode != Mode.CEIL && !p.isSneaking() || (s.mode == Mode.ROLL && speed >= 0.5);
+        double min = num("water-min-speed", 0.5);
+        boolean modeOk = s.mode != Mode.WALL && s.mode != Mode.CEIL && !p.isSneaking();
+        // hysteresis: once running on water you keep it until clearly too slow (a small dip no longer drops you in)
+        boolean on = modeOk && (speed >= min || (s.waterOn && speed >= min * 0.7)) || (s.mode == Mode.ROLL && speed >= 0.5);
+        s.waterOn = on;
         Map<Long, int[]> want = new HashMap<>();
+        World w = loc.getWorld();
         if (on) {
-            double ax = loc.getX() + s.dir.getX() * speed * 2.0;
-            double az = loc.getZ() + s.dir.getZ() * speed * 2.0;
-            int cx = (int) Math.floor(ax);
-            int cz = (int) Math.floor(az);
+            double ahead = Math.min(num("water-lookahead-max", 14.0), 3.0 + speed * num("water-lookahead-per-speed", 9.0));
+            Vector dir = s.dir.clone().setY(0);
+            if (dir.lengthSquared() < 1.0E-4) {
+                dir = new Vector(0, 0, 1);
+            }
+            dir.normalize();
             int py = loc.getBlockY();
-            for (int dx = -2; dx <= 2; dx++) {
-                for (int dz = -2; dz <= 2; dz++) {
-                    int bx = cx + dx;
-                    int bz = cz + dz;
-                    if (!loc.getWorld().isChunkLoaded(bx >> 4, bz >> 4)) {
+            Set<Long> seen = new HashSet<>();
+            for (double d = -1.5; d <= ahead; d += 0.7) {
+                double cx = loc.getX() + dir.getX() * d;
+                double cz = loc.getZ() + dir.getZ() * d;
+                for (int side = -1; side <= 1; side++) {
+                    int bx = (int) Math.floor(cx - dir.getZ() * side * 0.9);
+                    int bz = (int) Math.floor(cz + dir.getX() * side * 0.9);
+                    if (!seen.add(key(bx, 0, bz)) || !w.isChunkLoaded(bx >> 4, bz >> 4)) {
                         continue;
                     }
                     for (int by = py + 1; by >= py - 2; by--) {
-                        Block b = loc.getWorld().getBlockAt(bx, by, bz);
+                        Block b = w.getBlockAt(bx, by, bz);
                         if (b.getType() == Material.WATER) {
-                            if (loc.getWorld().getBlockAt(bx, by + 1, bz).isPassable()
-                                    && !loc.getWorld().getBlockAt(bx, by + 1, bz).isLiquid()
-                                    && Math.abs(loc.getY() - (by + 1)) <= 1.3) {
+                            Block above = w.getBlockAt(bx, by + 1, bz);
+                            if (above.isPassable() && !above.isLiquid() && Math.abs(loc.getY() - (by + 1)) <= 1.5) {
                                 want.put(key(bx, by, bz), new int[]{bx, by, bz});
                             }
                             break;
@@ -636,26 +654,46 @@ final class SonicShoesAbility extends Ability {
         if (want.isEmpty() && s.fake.isEmpty()) {
             return;
         }
-        BlockData glass = Material.LIGHT_BLUE_STAINED_GLASS.createBlockData();
+        BlockData floor = water();
         for (Map.Entry<Long, int[]> en : want.entrySet()) {
             if (!s.fake.containsKey(en.getKey())) {
                 int[] c = en.getValue();
-                p.sendBlockChange(new Location(loc.getWorld(), c[0], c[1], c[2]), glass);
+                p.sendBlockChange(new Location(w, c[0], c[1], c[2]), floor);
                 s.fake.put(en.getKey(), c);
             }
         }
         for (Iterator<Map.Entry<Long, int[]>> it = s.fake.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, int[]> en = it.next();
-            if (!want.containsKey(en.getKey())) {
-                int[] c = en.getValue();
-                Location l = new Location(loc.getWorld(), c[0], c[1], c[2]);
-                p.sendBlockChange(l, l.getBlock().getBlockData());
-                it.remove();
+            int[] c = en.getValue();
+            if (want.containsKey(en.getKey())) {
+                continue;
             }
+            // keep the floor until you are well past it (or you stopped running on water)
+            double dist = Math.hypot(c[0] + 0.5 - loc.getX(), c[2] + 0.5 - loc.getZ());
+            if (on && dist < 5.0) {
+                continue;
+            }
+            Location l = new Location(w, c[0], c[1], c[2]);
+            p.sendBlockChange(l, l.getBlock().getBlockData());
+            it.remove();
         }
         if (!want.isEmpty() && speed > 0.4) {
             Fx.burst(loc.clone().add(0, 0.1, 0), Particle.SPLASH, 8, 0.4, 0.2);
         }
+    }
+
+    private static BlockData waterFloor;
+
+    /** A waterlogged barrier: solid for the player, drawn as ordinary water (the barrier itself is invisible). */
+    private static BlockData water() {
+        if (waterFloor == null) {
+            BlockData d = Material.BARRIER.createBlockData();
+            if (d instanceof org.bukkit.block.data.Waterlogged wl) {
+                wl.setWaterlogged(true);
+            }
+            waterFloor = d;
+        }
+        return waterFloor;
     }
 
     // ------------------------------------------------------------------ visuals: ball, trail, electricity
