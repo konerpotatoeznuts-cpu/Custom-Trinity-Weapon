@@ -149,3 +149,33 @@ a blood trail. 30 s cooldown.
 ## Items in /weapon give
 `/weapon give <player> dihrama|magazine|empty_magazine [amount]` (also listed by `/weapon list`).
 Placeholders: `resourcepack-placeholders` (Java) and `bedrock-placeholders` (Bedrock) already include the Trinity Dihrama.
+
+## Azathriel (netherite hoe)
+6 damage like a netherite pickaxe, swing speed of a netherite axe.
+- Right-click: Crimson Barrage, 5 slow heavy crescent slashes; the last one slams the ground, throws targets up and stuns them in the air. 25 s.
+- Double sneak + right-click: Blood Domain, a red dome and a huge AOE. Needs a marked target of yours within 20 blocks; marked targets take 1.5x and the mark is spent.
+- Passive: a 10-hit combo (same target, 3 s between hits) marks it. The sigil shows above the head. Hitting your marked target has a 50% chance of healing you a heart. The mark fades after 60 s without a hit.
+
+## Angel's Wings (elytra)
+Worn in the chest slot: flies like an elytra, protects like a netherite chestplate (8 armor, 3 toughness, 0.1 knockback resistance).
+- Passive: flying into an entity deals 4 hearts.
+- Right-click while flying at an entity: lock-on charge (big damage, knockback, disables shields). 30 s.
+- Double sneak, hold the last sneak: the wings wrap around you and block everything from every side. Stronger hits drain the shield faster;
+  if it breaks you are stunned for 3 s. No cooldown, it recovers by itself.
+Textures: the Java and Bedrock placeholder packs now include `azathriel` and `angels_wings`.
+
+## Multi-Key and Indiv "Digital World"
+`/weapon give <player> multikey`. Right-click twice (confirmation): the user stabs themselves with the key, turns it, gets sick and
+blacks out. They cannot join for 10 real minutes (the server only says "<name> blacked out"). Others see their body lying down; a black
+figure lifts it and carries it to the bed / spawn over those 10 minutes. On rejoining: "you feel something different..." and a chat hint.
+They now own Digital World. Testing: `/weapon indiv grant <player>`, `/weapon wake <player>` ends a blackout early.
+
+Controls (a server cannot read a literal G key): "G" = the swap-hands key (rebind swap hands to G in the controls; it is ignored while a
+custom weapon is in hand). Alternatives: sneak 3x fast + right-click = summon/dismiss; hold sneak + jump + right-click = barrage.
+Hold sneak + "G": barrage of punches (as long as you keep sneaking, 10 s max, 20 s cooldown). It hurts targets and breaks blocks by their
+hardness, but much faster. All numbers are under `multikey:` and `indiv:` in config.yml.
+
+Models and animations: the Indiv is an armor stand (visible to everyone, Java and Bedrock). `style: suit` is a posable cyan armor suit
+(the punches are animated by arm poses). `style: model` puts one model item on its head: replace the placeholder `digital_world` model
+(Java pack) and add a Bedrock attachable. Both have `animation-commands` hooks (console commands) at each stage, so BetterModel or a
+similar plugin can play real animations. Bedrock cannot see display entities, so the armor-stand route is the one that works for both.
