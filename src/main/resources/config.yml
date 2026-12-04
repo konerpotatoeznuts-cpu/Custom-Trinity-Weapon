@@ -302,6 +302,8 @@ weapons:
     spin-dash-per-click: 0.2      # added per extra rev (5 revs = 2.0 blocks/tick)
     charge-decay-seconds: 3.5     # lose one rev when idle this long
     water-min-speed: 0.5          # run on water above this speed
+    water-lookahead-per-speed: 9.0  # the invisible water floor is laid this many blocks ahead per block/tick of speed
+    water-lookahead-max: 14.0
     wall-min-speed: 0.6           # run up walls above this speed
     wall-hold-min: 0.28           # below this speed you fall off
     wall-decay: 0.978
@@ -407,12 +409,72 @@ weapons:
     slow-level: 2
     freeze-ticks: 140
 
+  azathriel:
+    material: NETHERITE_HOE
+    attack-damage: 6.0            # like a netherite pickaxe
+    attack-speed-modifier: -3.0   # swing speed of a netherite axe (1.0 per second)
+    # --- Crimson Barrage (right-click) ---
+    barrage-cooldown: 25
+    slash-count: 5                # the last one is the ground slam
+    slash-interval: 10            # ticks between strikes (slow on purpose)
+    slash-damage: 1.8             # per strike, multiplied by damage.ability-multiplier like every ability
+    slash-range: 4.2
+    slash-cone: 70.0              # degrees either side of where you look
+    slash-angle: 75.0             # size of the drawn crescent
+    slam-damage: 3.0
+    slam-radius: 5.0
+    slam-forward: 2.5
+    slam-launch: 0.95             # how high targets are thrown
+    slam-stun-seconds: 1.5        # stunned in the air
+    slam-crater: false
+    # --- Blood Domain (double sneak + right-click, needs a mark) ---
+    double-sneak-ms: 450
+    aoe-cooldown: 10
+    aoe-range: 20.0               # a marked target of yours must be this close
+    aoe-radius: 8.0
+    aoe-windup-ticks: 14
+    aoe-damage: 5.0
+    aoe-marked-multiplier: 1.5
+    # --- Mark (passive) ---
+    combo-window: 3.0
+    mark-hits: 10
+    mark-seconds: 60
+    lifesteal-chance: 0.5
+    lifesteal-hp: 2.0             # 2 = one heart
+
+  angels_wings:
+    material: ELYTRA
+    armor: 8.0                    # netherite chestplate
+    armor-toughness: 3.0
+    knockback-resistance: 0.1
+    ram-damage-hearts: 4.0
+    ram-min-speed: 0.55           # blocks per tick needed to ram
+    ram-radius: 1.25
+    ram-hit-gap-ms: 1500
+    lock-cooldown: 30
+    lock-range: 45.0
+    lock-cone: 9.0                # degrees of forgiveness when aiming
+    lock-speed: 2.1
+    lock-max-ticks: 50
+    lock-hitbox: 0.9              # added around the target (a bit bigger than a player)
+    lock-damage: 8.0
+    lock-knockback: 1.6
+    shield-disable-seconds: 8     # a shield hit by the charge is disabled this long
+    double-sneak-ms: 450
+    shield-max: 30.0
+    shield-damage-factor: 1.0
+    shield-strong-hit: 20.0       # a hit this strong costs double
+    shield-drain-per-second: 3.0
+    shield-regen-delay: 1.0
+    shield-regen-per-second: 5.0
+    shield-rebuild: 0.5           # after a break the wings work again at this share
+    shield-break-stun-seconds: 3.0
+
 # AK-47 Magazines (iron nuggets, stack to 16). Craft an EMPTY magazine with 8 iron ingots in a ring. Right-click a magazine to load
 # 1 arrow into it, sneak + right-click to load 5 (it holds weapons.ak47.magazine rounds). The AK-47 reloads from magazines first.
 magazine:
   enabled: true
 
-# Trinity Dihrama (magma cream): /weapon give <player> dihrama
 trident-smash:                   # the mace smash for a plain trident, ONLY while riptiding
   enabled: true
   min-height: 3.0                # blocks above the ground/water needed
@@ -421,6 +483,7 @@ trident-smash:                   # the mace smash for a plain trident, ONLY whil
   shockwave-radius: 3.0
   heavy-height: 7.0
 
+# Trinity Dihrama (magma cream): /weapon give <player> dihrama
 dihrama:
   duration-hours: 24             # REAL hours (counts while offline too)
   extra-health: 20.0             # +20 health = 20 hearts in total
@@ -430,6 +493,53 @@ dihrama:
   announce: true                 # tells everyone who used it and where
   keep-on-death: true            # the effects come back after dying until the time runs out
   luckperms-permission: true     # also sets trinity.dihrama.active in LuckPerms while it lasts (for the kill shop)
+
+# Multi-Key (tripwire hook): /weapon give <player> multikey. Admin: /weapon wake <player> ends a blackout early.
+multikey:
+  confirm: true                   # right-click twice (it cannot be undone)
+  blackout-minutes: 10            # real minutes the player cannot join. The carry flight lasts the same time.
+  blackout-message: "%player% blacked out"   # replaces the leave message
+  kick-message: "You blacked out...\nYou will wake up in about %m% minutes."
+  login-message: "You are still unconscious...\nYou will wake up in about %m% minute(s)."
+  wake-title: "you feel something different..."
+  wake-subtitle: ""
+  # Console commands for animation plugins (BetterModel etc.), run at each stage. Placeholders: %player% %uuid%
+  # Stages: start, stab, turn, sick, blackout, wake
+  animation-commands:
+    start: []
+    stab: []
+    turn: []
+    sick: []
+    blackout: []
+    wake: []
+
+# Indivs (stands). Owned after the Multi-Key. Testing: /weapon indiv grant <player>
+indiv:
+  hint-text: "press G..."         # chat hint after waking up (only that player sees it)
+  swap-key: true                  # the swap-hands key counts as "G" (rebind swap hands to G in the controls). Ignored while a custom weapon is held.
+  triple-sneak-ms: 900            # alternative: sneak 3 times this fast, then right-click = summon / dismiss
+  jump-window-ms: 800             # alternative: hold sneak, jump, then right-click within this time = barrage
+  style: suit                     # suit = a cyan armor suit that can be posed (works for Java and Bedrock). model = one big model item on the head (see model-item)
+  model-item:                     # used when style: model. Java pack: items/paper.json (placeholder included). Bedrock: needs your own attachable.
+    material: PAPER
+    name: "Digital World"
+    model-data: digital_world
+  hover-back: 1.1
+  hover-side: 0.6
+  hover-height: 0.35
+  # --- Digital World: barrage (hold sneak + G, or hold sneak + jump + right-click) ---
+  barrage-max-seconds: 10         # lasts as long as you keep sneaking, up to this
+  barrage-cooldown: 20            # starts when the barrage ends
+  barrage-reach: 5.0
+  barrage-stand-distance: 1.3
+  punch-damage: 0.5               # per punch (every 2 ticks), multiplied by damage.ability-multiplier
+  mining-speed: 30.0              # vanilla progress = speed / hardness / 30 per tick; hardness still matters, it is just much faster
+  unbreakable: [REINFORCED_DEEPSLATE, END_PORTAL_FRAME, END_PORTAL, END_GATEWAY, SPAWNER, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW]
+  barrage-shouts: ["DIGI!", "DIGI DIGI DIGI!", "DIGIDIGIDIGIDIGI!"]
+  # Console commands for animation plugins, stages: summon, barrage. Placeholders: %player% %uuid%
+  animation-commands:
+    summon: []
+    barrage: []
 
 # Bullet visuals
 bullets:
